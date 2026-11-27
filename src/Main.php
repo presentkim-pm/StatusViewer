@@ -29,6 +29,8 @@ namespace kim\present\statusviewer;
 
 use pocketmine\command\Command;
 use pocketmine\command\CommandSender;
+use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
@@ -36,7 +38,14 @@ use pocketmine\utils\ObjectSet;
 use pocketmine\utils\Process;
 use pocketmine\utils\TextFormat;
 
-final class Main extends PluginBase{
+use function array_filter;
+use function count;
+use function is_dir;
+use function phpversion;
+use function rmdir;
+use function scandir;
+
+final class Main extends PluginBase implements Listener{
     /** @phpstan-var ObjectSet<Player> */
     private ObjectSet $viewers;
 
@@ -51,35 +60,48 @@ final class Main extends PluginBase{
         }
 
         $this->viewers = new ObjectSet();
+        $this->getServer()->getPluginManager()->registerEvents($this, $this);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
             $server = $this->getServer();
 
-            $recipients = array_filter($server->getOnlinePlayers(), [$this, "isViewer"]);
-            if(!empty($recipients)){
-                $threadCount = Process::getThreadCount();
-                $totalMemory = number_format(round((Process::getAdvancedMemoryUsage()[1] / 1024) / 1024, 2), 2);
-
-                $worldCount = 0;
-                $chunkCount = 0;
-                $entityCount = 0;
-                $tileCount = 0;
-                foreach($server->getWorldManager()->getWorlds() as $world){
-                    ++$worldCount;
-                    $entityCount += count($world->getEntities());
-                    foreach($world->getLoadedChunks() as $chunk){
-                        ++$chunkCount;
-                        $tileCount += count($chunk->getTiles());
-                    }
-                }
-                $statusMessage =
-                    "Server: {$server->getName()}_v{$server->getApiVersion()} (PHP " . phpversion() . ")\n" .
-                    "TPS: {$server->getTicksPerSecond()} ({$server->getTickUsage()}%)\n" .
-                    "Threads: $threadCount, Memory: $totalMemory MB\n" .
-                    "World($worldCount) Chunk: $chunkCount, Entity: $entityCount, Tile: $tileCount";
-
-                $server->broadcastTip($statusMessage, $recipients);
+            $recipients = array_filter($server->getOnlinePlayers(), $this->isViewer(...));
+            if(count($recipients) === 0){
+                return;
             }
+
+            $worldCount = 0;
+            $chunkCount = 0;
+            $entityCount = 0;
+            $tileCount = 0;
+            foreach($server->getWorldManager()->getWorlds() as $world){
+                ++$worldCount;
+                $entityCount += count($world->getEntities());
+                foreach($world->getLoadedChunks() as $chunk){
+                    ++$chunkCount;
+                    $tileCount += count($chunk->getTiles());
+                }
+            }
+
+            $server->broadcastTip(StatusFormatter::format(
+                $server->getName(),
+                $server->getApiVersion(),
+                phpversion(),
+                $server->getTicksPerSecond(),
+                $server->getTickUsage(),
+                Process::getThreadCount(),
+                Process::getMemoryUsage(),
+                $worldCount,
+                $chunkCount,
+                $entityCount,
+                $tileCount
+            ), $recipients);
         }), 2);
+    }
+
+    /** @priority MONITOR */
+    public function onPlayerQuit(PlayerQuitEvent $event) : void{
+        //Do not keep the player object after leaving
+        $this->removeViewer($event->getPlayer());
     }
 
     /** @param string[] $args */
