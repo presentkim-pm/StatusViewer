@@ -27,7 +27,16 @@ declare(strict_types=1);
 
 namespace kim\present\statusviewer;
 
-use pocketmine\command\Command;
+use kim\present\lib\command\BaseCommand;
+use kim\present\lib\command\completion\CompletionRegistry;
+use kim\present\lib\command\config\CommandConfigData;
+use kim\present\lib\command\constraint\InGameConstraint;
+use kim\present\lib\command\enum\Enum;
+use kim\present\lib\command\overload\Overload;
+use kim\present\lib\command\parameter\defaults\EnumParameter;
+use kim\present\lib\command\translator\ClosureMessageTranslator;
+use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use kim\present\utils\playsound\FeedbackSounds;
 use pocketmine\command\CommandSender;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerQuitEvent;
@@ -36,15 +45,17 @@ use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\utils\ObjectSet;
 use pocketmine\utils\Process;
-use pocketmine\utils\TextFormat;
 
 use function count;
+use function is_bool;
 use function is_dir;
 use function phpversion;
 use function rmdir;
 use function scandir;
 
 final class Main extends PluginBase implements Listener{
+    use MultilingualPluginTrait;
+
     /** Ticks between status tips. The tip stays on screen long enough to look continuous. */
     private const BROADCAST_INTERVAL = 10;
     /** Ticks between world counts (worlds, chunks, entities, tiles), which walk every loaded chunk */
@@ -74,6 +85,7 @@ final class Main extends PluginBase implements Listener{
 
         $this->viewers = new ObjectSet();
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
+        $this->registerCommand();
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask($this->broadcastStatus(...)), self::BROADCAST_INTERVAL);
     }
 
@@ -135,21 +147,44 @@ final class Main extends PluginBase implements Listener{
         $this->removeViewer($event->getPlayer());
     }
 
-    /** @param string[] $args */
-    public function onCommand(CommandSender $sender, Command $command, string $label, array $args) : bool{
-        if(!$sender instanceof Player){
-            $sender->sendMessage(TextFormat::RED . "It can only be used in-game");
-            return true;
-        }
+    private function registerCommand() : void{
+        CompletionRegistry::getInstance()->activate($this);
 
-        if($this->isViewer($sender)){
-            $this->removeViewer($sender);
-            $sender->sendMessage(TextFormat::AQUA . "[StatusViewer] Disable status viewer");
+        $command = new BaseCommand(
+            "statusview",
+            $this,
+            new CommandConfigData("statusview", ["name" => "statusview", "permission" => "op"]),
+            new ClosureMessageTranslator(function(string $id, array $params, ?CommandSender $sender) : ?string{
+                $translated = $this->translate($id, $params, $sender);
+                return $translated === $id ? null : $translated; //null falls back to the default message of libcommand
+            })
+        );
+        $command->addConstraint(new InGameConstraint());
+
+        // /statusview [on|off] : toggles when the state is omitted
+        $command->addOverload((new Overload($command))
+            ->addParameter(new EnumParameter("state", true, new Enum("on|off", ["on" => true, "off" => false])))
+            ->setHandler(function(CommandSender $sender, array $args) : bool{
+                if($sender instanceof Player){
+                    $state = $args["state"] ?? null;
+                    $this->setViewer($sender, is_bool($state) ? $state : !$this->isViewer($sender));
+                }
+                return true;
+            })
+        );
+
+        $this->getServer()->getCommandMap()->register($this->getName(), $command);
+    }
+
+    /** Sets whether the player sees the status, and tells the player on the action bar */
+    private function setViewer(Player $player, bool $enable) : void{
+        if($enable){
+            $this->addViewer($player);
         }else{
-            $this->addViewer($sender);
-            $sender->sendMessage(TextFormat::AQUA . "[StatusViewer] Enable status viewer");
+            $this->removeViewer($player);
         }
-        return true;
+        $player->sendActionBarMessage($this->translate($enable ? "statusviewer.enabled" : "statusviewer.disabled", [], $player));
+        ($enable ? FeedbackSounds::toggleOn() : FeedbackSounds::toggleOff())->send($player);
     }
 
     public function isViewer(Player $player) : bool{
