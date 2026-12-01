@@ -38,7 +38,6 @@ use pocketmine\utils\ObjectSet;
 use pocketmine\utils\Process;
 use pocketmine\utils\TextFormat;
 
-use function array_filter;
 use function count;
 use function is_dir;
 use function phpversion;
@@ -46,8 +45,22 @@ use function rmdir;
 use function scandir;
 
 final class Main extends PluginBase implements Listener{
+    /** Ticks between status tips. The tip stays on screen long enough to look continuous. */
+    private const BROADCAST_INTERVAL = 10;
+    /** Ticks between world counts (worlds, chunks, entities, tiles), which walk every loaded chunk */
+    private const WORLD_STATS_INTERVAL = 40;
+
     /** @phpstan-var ObjectSet<Player> */
     private ObjectSet $viewers;
+
+    /**
+     * Cached result of collectWorldStats()
+     *
+     * @var int[]|null
+     * @phpstan-var array{int, int, int, int}|null
+     */
+    private ?array $worldStats = null;
+    private int $worldStatsTick = 0;
 
     protected function onEnable() : void{
         /**
@@ -61,41 +74,59 @@ final class Main extends PluginBase implements Listener{
 
         $this->viewers = new ObjectSet();
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
-        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
-            $server = $this->getServer();
+        $this->getScheduler()->scheduleRepeatingTask(new ClosureTask($this->broadcastStatus(...)), self::BROADCAST_INTERVAL);
+    }
 
-            $recipients = array_filter($server->getOnlinePlayers(), $this->isViewer(...));
-            if(count($recipients) === 0){
-                return;
+    private function broadcastStatus() : void{
+        $recipients = $this->viewers->toArray();
+        if(count($recipients) === 0){
+            return;
+        }
+
+        $server = $this->getServer();
+        $currentTick = $server->getTick();
+        if($this->worldStats === null || $currentTick - $this->worldStatsTick >= self::WORLD_STATS_INTERVAL){
+            $this->worldStats = $this->collectWorldStats();
+            $this->worldStatsTick = $currentTick;
+        }
+        [$worldCount, $chunkCount, $entityCount, $tileCount] = $this->worldStats;
+
+        $server->broadcastTip(StatusFormatter::format(
+            $server->getName(),
+            $server->getApiVersion(),
+            phpversion(),
+            $server->getTicksPerSecond(),
+            $server->getTickUsage(),
+            Process::getThreadCount(),
+            Process::getMemoryUsage(),
+            $worldCount,
+            $chunkCount,
+            $entityCount,
+            $tileCount
+        ), $recipients);
+    }
+
+    /**
+     * Counts worlds, loaded chunks, entities and tiles.
+     * It walks every loaded chunk, so it runs less often than the tip is sent.
+     *
+     * @return int[]
+     * @phpstan-return array{int, int, int, int}
+     */
+    private function collectWorldStats() : array{
+        $worldCount = 0;
+        $chunkCount = 0;
+        $entityCount = 0;
+        $tileCount = 0;
+        foreach($this->getServer()->getWorldManager()->getWorlds() as $world){
+            ++$worldCount;
+            $entityCount += count($world->getEntities());
+            foreach($world->getLoadedChunks() as $chunk){
+                ++$chunkCount;
+                $tileCount += count($chunk->getTiles());
             }
-
-            $worldCount = 0;
-            $chunkCount = 0;
-            $entityCount = 0;
-            $tileCount = 0;
-            foreach($server->getWorldManager()->getWorlds() as $world){
-                ++$worldCount;
-                $entityCount += count($world->getEntities());
-                foreach($world->getLoadedChunks() as $chunk){
-                    ++$chunkCount;
-                    $tileCount += count($chunk->getTiles());
-                }
-            }
-
-            $server->broadcastTip(StatusFormatter::format(
-                $server->getName(),
-                $server->getApiVersion(),
-                phpversion(),
-                $server->getTicksPerSecond(),
-                $server->getTickUsage(),
-                Process::getThreadCount(),
-                Process::getMemoryUsage(),
-                $worldCount,
-                $chunkCount,
-                $entityCount,
-                $tileCount
-            ), $recipients);
-        }), 2);
+        }
+        return [$worldCount, $chunkCount, $entityCount, $tileCount];
     }
 
     /** @priority MONITOR */
