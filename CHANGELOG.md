@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+### ⚡ Performance
+- The status tip was rebuilt every 2 ticks, and each time walked every loaded chunk of every world to count tiles.
+  The tip is now sent every 10 ticks, and the world, chunk, entity and tile counts are refreshed every 40 ticks.
+- Only the players who turned the viewer on are checked, instead of filtering every online player.
+
 ## 1.0.0 (2026-11-27)
 
 The Poggit plugin version for the original [pmmp/PocketMine-MP](https://github.com/pmmp/PocketMine-MP) 5.x is kept on the
