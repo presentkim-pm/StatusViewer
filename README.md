@@ -65,7 +65,15 @@ World(3) Chunk: 1500, Entity: 42, Tile: 7
 
 | Command        | Description                                              | Permission         |
 |----------------|----------------------------------------------------------|--------------------|
-| `/statusview`  | Toggle the status viewer for yourself (in-game only)     | `statusview.cmd` (default: op) |
+| `/statusview [on\|off]` | Turn the status viewer on or off for yourself; toggles when `on` / `off` is omitted (in-game only) | `statusview.cmd` (default: op) |
+
+The command is autocompleted in the Bedrock client. Toggling shows the new state on the action bar and plays a click
+sound to you.
+
+## Languages
+
+Messages and the command description are shown in each player's own language: English (`eng`) and Korean (`kor`).
+Other languages fall back to English. Add a language by adding `resources/locale/<code>.ini`.
 
 The plugin does not use a data folder; who is viewing is not saved across restarts.
 
