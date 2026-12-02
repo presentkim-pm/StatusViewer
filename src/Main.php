@@ -36,6 +36,7 @@ use kim\present\lib\command\overload\Overload;
 use kim\present\lib\command\parameter\defaults\EnumParameter;
 use kim\present\lib\command\translator\ClosureMessageTranslator;
 use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use kim\present\utils\playsound\FeedbackPreferences;
 use kim\present\utils\playsound\FeedbackSounds;
 use pocketmine\command\CommandSender;
 use pocketmine\event\Listener;
@@ -86,6 +87,7 @@ final class Main extends PluginBase implements Listener{
         $this->viewers = new ObjectSet();
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
         $this->registerCommand();
+        FeedbackPreferences::registerCommand($this);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask($this->broadcastStatus(...)), self::BROADCAST_INTERVAL);
     }
 
