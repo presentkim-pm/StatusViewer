@@ -1,0 +1,47 @@
+{
+  "namespace": "pkstatus",
+
+  "view": {
+    "$update_string": "PKSTATUS:",
+    "type": "label",
+    "text": "#text",
+    "localize": false,
+    "shadow": true,
+    "text_alignment": "right",
+    "font_scale_factor": 0.8,
+    "anchor_from": "right_middle",
+    "anchor_to": "right_middle",
+    "offset": [ -4, 0 ],
+    "layer": 5,
+    "controls": [
+      {
+        "data_control": {
+          "type": "panel",
+          "size": [ 0, 0 ],
+          "property_bag": { "#preserved_text": "" },
+          "bindings": [
+            { "binding_name": "#hud_title_text_string" },
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#preserved_text",
+              "binding_condition": "visibility_changed"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#hud_title_text_string = #preserved_text) and not ((#hud_title_text_string - $update_string) = #hud_title_text_string))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_type": "view",
+        "source_control_name": "data_control",
+        "source_property_name": "(#preserved_text - $update_string)",
+        "target_property_name": "#text"
+      }
+    ]
+  }
+}
