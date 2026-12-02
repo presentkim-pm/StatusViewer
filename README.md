@@ -25,7 +25,7 @@
 
 ## About The Project
 
-✔️ Shows the server status as a tip on your screen, updated every 2 ticks.
+✔️ Shows the server status as a text panel on the right of your screen, updated once per second when it changes.
 <br> ✔️ Each player can turn it on / off for themselves with `/statusview`.
 
 The status message contains:
@@ -36,6 +36,22 @@ TPS: 20 (12.5%)
 Threads: 14, Memory: 256.00 MB
 World(3) Chunk: 1500, Entity: 42, Tile: 7
 ```
+
+The panel is drawn by a resource pack bundled in the plugin, which is sent to every player and required. The server
+sends the status as a title that starts with `PKSTATUS:` (only when the text changes), and the pack hides that title
+and keeps drawing its text, so the panel stays when other titles are shown. A title is one channel that the whole
+screen shares: a plugin that draws a panel from titles too (such as IdViewer) is replaced by the status title.
+
+### Configuration
+
+| Key       | Default | Description |
+|-----------|---------|-------------|
+| `display` | `panel` | `panel` draws the panel with the bundled resource pack (it is required for players), `tip` shows the status as a tip, which covers the action bar, and sends no pack |
+
+If the pack cannot be registered, the tip is used.
+
+`/feedbacksound [on|off|volume <0~1>]` is the command of [play-sound-utils](https://github.com/presentkim-pm/play-sound-utils)
+that each player uses to turn the feedback sounds off or change their volume.
 
 ##
 
