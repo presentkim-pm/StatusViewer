@@ -1,0 +1,5 @@
+# How the status is shown [panel|tip]
+#   panel: a text block on the right side of the screen, drawn by the bundled resource pack,
+#          which is sent to every player and required
+#   tip:   a tip text (the old way), which covers the action bar
+display: panel

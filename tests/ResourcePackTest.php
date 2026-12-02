@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace kim\present\statusviewer\tests;
 
+use kim\present\statusviewer\Main;
 use PHPUnit\Framework\TestCase;
 
 final class ResourcePackTest extends TestCase{
@@ -49,7 +50,7 @@ final class ResourcePackTest extends TestCase{
     }
 
     public function testThePackReadsThePrefixOfThePlugin() : void{
-        $prefix = "PKSTATUS:";
+        $prefix = Main::PANEL_PREFIX;
 
         $hud = (string) file_get_contents($this->pack . 'ui/hud_screen.json');
         self::assertStringContainsString("'%." . strlen($prefix) . "s'", $hud);
