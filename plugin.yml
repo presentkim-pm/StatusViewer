@@ -2,7 +2,7 @@
 name: StatusViewer
 main: kim\present\statusviewer\Main
 src-namespace-prefix: kim\present\statusviewer
-version: 1.1.0
+version: 1.2.0
 api: [ 5.51.0 ]
 author: PresentKim
 description: Utility to easily check the status of the server

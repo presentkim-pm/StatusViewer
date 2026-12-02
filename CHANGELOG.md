@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0 (2026-12-02)
+
+### ✨ Features
+- The status is shown in a text panel on the right of the screen instead of a tip, so that it no longer overlaps the
+  action bar feedback. The panel is drawn by a resource pack bundled in the plugin (sent to every player and required)
+  from a title that starts with `PKSTATUS:`. The title is sent once per second at most, and only when its text changes;
+  the pack keeps drawing the last status, even while another title is shown.
+- `display` option in the new `config.yml`: `panel` (default) or `tip`. The tip of 1.1.0 is also used when the resource
+  pack cannot be registered.
+- `/feedbacksound [on|off|volume <0~1>]` lets each player turn the feedback sounds off or change their volume.
+- The syntax error message of libcommand 3.2 is translated (English and Korean).
+
+### 🔄 Changes
+- Requires [presentkim/libcommand](https://github.com/presentkim-pm/libcommand) `^3.2`,
+  [presentkim/play-sound-utils](https://github.com/presentkim-pm/play-sound-utils) `^4.2` and
+  [presentkim/resourcepack-register](https://github.com/presentkim-pm/resourcepack-register) `^2.2`.
+- The plugin has a `config.yml`, so its data folder is no longer removed when it is empty.
+
 ## 1.1.0 (2026-12-01)
 
 ### ✨ Features
